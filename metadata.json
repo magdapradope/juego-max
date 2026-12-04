@@ -1,0 +1,6 @@
+{
+  "name": "Max y Nala: El Vivero de las Semillas Perdidas",
+  "description": "Videojuego educativo 3D de exploración y valor posicional con Max y Nala en un invernadero mágico.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
