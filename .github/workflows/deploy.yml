@@ -31,7 +31,7 @@ jobs:
         run: npm install
 
       - name: Build production bundle
-        run: npm run build
+        run: npm install --legacy-peer-deps
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
