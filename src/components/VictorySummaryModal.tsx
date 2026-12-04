@@ -448,7 +448,7 @@ export function VictorySummaryModal({
             <div className="p-3.5 rounded-2xl bg-[#1b1b2e] border border-[#fde047]/45 flex items-center gap-3.5">
               <div className="w-18 h-18 rounded-full border-2 border-[#fde047] overflow-hidden shrink-0 shadow-lg bg-[#14172b]">
                 <img
-                  src="/assets/aistudio/detective_enigmas_badge.webp"
+                  src="./assets/aistudio/detective_enigmas_badge.webp"
                   alt="Insignia del Detective de los Enigmas"
                   className="w-full h-full object-cover scale-108 rounded-full"
                 />
@@ -469,7 +469,7 @@ export function VictorySummaryModal({
             <div className="p-3.5 rounded-2xl bg-[#142524] border border-[#34d399]/50 flex items-center gap-3.5">
               <div className="w-18 h-18 rounded-xl border-2 border-[#34d399]/75 overflow-hidden shrink-0 shadow-lg bg-[#0e1918]">
                 <img
-                  src="/assets/aistudio/precision_gloves_item.webp"
+                  src="./assets/aistudio/precision_gloves_item.webp"
                   alt="Guantes de Recolección"
                   className="w-full h-full object-cover"
                 />
@@ -532,7 +532,7 @@ export function VictorySummaryModal({
             <div className="p-3.5 rounded-2xl bg-[#241c10] border border-[#fde047]/45 flex items-center gap-3.5">
               <div className="w-18 h-18 rounded-full border-2 border-[#fde047] overflow-hidden shrink-0 shadow-lg bg-[#2a200d]">
                 <img
-                  src="/assets/aistudio/insignia_1_semillas_cbd9d846.webp"
+                  src="./assets/aistudio/insignia_1_semillas_cbd9d846.webp"
                   alt="Insignia del Guardián"
                   className="w-full h-full object-cover scale-108 rounded-full"
                 />
@@ -553,7 +553,7 @@ export function VictorySummaryModal({
             <div className="p-3.5 rounded-2xl bg-[#192418] border border-[#34d399]/45 flex items-center gap-3.5">
               <div className="w-18 h-18 rounded-xl border-2 border-[#d4a359]/75 overflow-hidden shrink-0 shadow-lg bg-[#2b2826]">
                 <img
-                  src="/assets/aistudio/lazo_de_max_dbb2f676.webp"
+                  src="./assets/aistudio/lazo_de_max_dbb2f676.webp"
                   alt="Cuerda Mágica de Arrastre"
                   className="w-full h-full object-cover"
                 />

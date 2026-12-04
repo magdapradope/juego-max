@@ -150,6 +150,7 @@ import {
   verifyOrAdvanceHint,
   VICTORY_DIALOGUE_LINES,
 } from './game/mathRules';
+import { resolveAssetUrl } from './game/assetUrl';
 import { getInitialPortraits, loadCharacterPortraits, type PortraitMap } from './game/portraitCropping';
 import type {
   CaveLeverItem,
@@ -748,16 +749,32 @@ export default function App() {
 
   useEffect(() => {
     void loadCharacterPortraits(setPortraits).then(setPortraits);
-    void fetch('/api/health')
-      .then((r) => r.json())
-      .then((d: { ttsConfigured?: boolean; ttsQuotaAvailable?: boolean }) => {
+    if (
+      typeof window !== 'undefined' &&
+      /(?:^|\.)github\.io$/i.test(window.location.hostname)
+    ) {
+      audioEngine.disableTtsEndpoint();
+      return;
+    }
+    void fetch(resolveAssetUrl('/api/health'))
+      .then((r) => {
+        if (!r.ok) {
+          audioEngine.disableTtsEndpoint();
+          return null;
+        }
+        return r.json() as Promise<{ ttsConfigured?: boolean; ttsQuotaAvailable?: boolean }>;
+      })
+      .then((d) => {
+        if (!d) return;
         if (d.ttsConfigured === false) {
           audioEngine.markTtsCooldown(180_000, false);
         } else if (d.ttsQuotaAvailable === false) {
           audioEngine.markTtsCooldown(30_000, false);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        audioEngine.disableTtsEndpoint();
+      });
   }, []);
 
   useEffect(() => {
@@ -3318,7 +3335,7 @@ export default function App() {
 
       {phase === 'intro_video' && level === 1 && (
         <FarewellVideoModal
-          src="/assets/aistudio/presentacion_juego_157f1a04.mp4"
+          src={resolveAssetUrl('/assets/aistudio/presentacion_juego_157f1a04.mp4')}
           title="¡Bienvenidos a Max y el Bosque Mágico!"
           footerText="Max te presenta el Bosque Mágico, sus guardianes y las 5 misiones antes de iniciar el Nivel 1."
           continueLabel="Continuar"
@@ -3330,7 +3347,7 @@ export default function App() {
 
       {phase === 'farewell_video' && level === 1 && (
         <FarewellVideoModal
-          src="/assets/aistudio/Despedida_nivel_1_8fb1fc05.mp4"
+          src={resolveAssetUrl('/assets/aistudio/Despedida_nivel_1_8fb1fc05.mp4')}
           title="¡Despedida del Nivel 1 · El Vivero de las Semillas Perdidas!"
           subtitle="Has completado el primer nivel"
           footerText="Nala entrega el lazo mágico a Max y abre la puerta hacia El Río de las Sumas."
@@ -3343,7 +3360,7 @@ export default function App() {
 
       {phase === 'farewell_video' && level === 2 && (
         <FarewellVideoModal
-          src="/assets/aistudio/despedida_nivel2_ea00317b.mp4"
+          src={resolveAssetUrl('/assets/aistudio/despedida_nivel2_ea00317b.mp4')}
           title="¡Despedida del Nivel 2 · El Río de las Sumas!"
           subtitle="Has completado el segundo nivel"
           footerText="Hunter entrega la Linterna Mágica a Max y lo despide hacia La Cueva de los Enigmas."
@@ -3356,7 +3373,7 @@ export default function App() {
 
       {phase === 'farewell_video' && level === 3 && (
         <FarewellVideoModal
-          src="/assets/aistudio/despedida_nivel3_e7eb75ad.mp4"
+          src={resolveAssetUrl('/assets/aistudio/despedida_nivel3_e7eb75ad.mp4')}
           title="¡Despedida del Nivel 3 · La Cueva de los Enigmas!"
           subtitle="Has completado el tercer nivel"
           footerText="Luna entrega los Guantes Mágicos de Recolección a Max y abre el camino hacia La Pradera."
@@ -3369,7 +3386,7 @@ export default function App() {
 
       {phase === 'farewell_video' && level === 4 && (
         <FarewellVideoModal
-          src="/assets/aistudio/WhatsApp_Video_2026-12-03_at_1.01.12_PM__1__c4eed4ab.mp4"
+          src={resolveAssetUrl('/assets/aistudio/WhatsApp_Video_2026-12-03_at_1.01.12_PM__1__c4eed4ab.mp4')}
           title="¡Despedida del Nivel 4 · La Pradera de los Grupos Iguales!"
           subtitle="Has completado el cuarto nivel"
           footerText="Lula entrega la Sierra Mágica de los Cortes Iguales a Max y juntos emprenden camino hacia El Gran Refugio."
@@ -3382,7 +3399,7 @@ export default function App() {
 
       {phase === 'farewell_video' && level === 5 && (
         <FarewellVideoModal
-          src="/assets/aistudio/Capitulo_Final_45ea6d64.mp4"
+          src={resolveAssetUrl('/assets/aistudio/Capitulo_Final_45ea6d64.mp4')}
           title="¡Capítulo Final · Guardián del Bosque Mágico!"
           subtitle="Has completado el quinto nivel · Gran Final"
           footerText="Max coloca la insignia de corazón en el Árbol Milenario y devuelve el equilibrio mágico a todo el bosque."

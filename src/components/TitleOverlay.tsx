@@ -148,7 +148,7 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <img
-                  src="/assets/aistudio/insignia_1_semillas_cbd9d846.webp"
+                  src="./assets/aistudio/insignia_1_semillas_cbd9d846.webp"
                   alt="El Vivero de las Semillas Perdidas"
                   className="w-16 h-12 object-cover rounded-lg border border-[#d4a359]/50 shrink-0 bg-[#f8f2e6]"
                 />
@@ -191,7 +191,7 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <img
-                  src="/assets/aistudio/Max_y_el_puente_roto_de_la_tormenta_18b5061c.webp"
+                  src="./assets/aistudio/Max_y_el_puente_roto_de_la_tormenta_18b5061c.webp"
                   alt="Max frente al puente roto del río"
                   className="w-16 h-12 object-cover rounded-lg border border-[#38bdf8]/50 shrink-0"
                 />
@@ -234,7 +234,7 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <img
-                  src="/assets/aistudio/level3_cave_card.webp"
+                  src="./assets/aistudio/level3_cave_card.webp"
                   alt="Max iluminando la cueva helada con su Linterna de Cristal"
                   className="w-16 h-12 object-cover rounded-lg border border-[#a78bfa]/50 shrink-0"
                 />
@@ -277,7 +277,7 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <img
-                  src="/assets/aistudio/c3d74609-ef1f-4edf-ae8b-b4f8a87dcfed_10d272ef.webp"
+                  src="./assets/aistudio/c3d74609-ef1f-4edf-ae8b-b4f8a87dcfed_10d272ef.webp"
                   alt="Max en la pradera soleada con sus Guantes de Recolección"
                   className="w-16 h-12 object-cover rounded-lg border border-[#34d399]/55 shrink-0"
                 />
@@ -320,7 +320,7 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <img
-                  src="/assets/aistudio/escena_simba_y_lula_a5d788ac.webp"
+                  src="./assets/aistudio/escena_simba_y_lula_a5d788ac.webp"
                   alt="Max y Simba reconstruyendo el Gran Refugio del Roble"
                   className="w-20 h-14 object-cover rounded-lg border border-[#fbbf24]/60 shrink-0"
                 />

@@ -226,4 +226,11 @@ test('Level 4 Lula bunny voice profile uses fun playful Laomedeia, purges legacy
   assert.equal(isVerifiedUnifiedLulaAssetUrl(L4_AUDIO.station4Done), true);
 });
 
+test('resolveAssetUrl converts leading-slash /assets/* to relative ./assets/* for subpath hosting like GitHub Pages', async () => {
+  const { resolveAssetUrl } = await import('./assetUrl');
+  assert.equal(resolveAssetUrl('/assets/audio/l1-intro-1.mp3'), './assets/audio/l1-intro-1.mp3');
+  assert.equal(resolveAssetUrl('/assets/aistudio/presentacion_juego_157f1a04.mp4'), './assets/aistudio/presentacion_juego_157f1a04.mp4');
+  assert.equal(resolveAssetUrl('https://example.com/foo.mp4'), 'https://example.com/foo.mp4');
+  assert.equal(resolveAssetUrl('data:image/png;base64,abc'), 'data:image/png;base64,abc');
+});
 

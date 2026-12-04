@@ -1,3 +1,4 @@
+import { resolveAssetUrl } from './assetUrl';
 import type {
   LulaExpression,
   SimbaExpression,
@@ -348,24 +349,24 @@ function renderSimbaPortrait(exp: SimbaExpression): string {
 }
 
 const STATIC_PORTRAITS: PortraitMap = {
-  'max:hablando': '/assets/portraits/max_hablando.jpg',
-  'max:feliz': '/assets/portraits/max_feliz.jpg',
-  'max:sorpresa': '/assets/portraits/max_sorpresa.jpg',
-  'max:pista': '/assets/portraits/max_pista.jpg',
-  'nala:alegre': '/assets/portraits/nala_alegre.jpg',
-  'nala:juguetona': '/assets/portraits/nala_juguetona.jpg',
-  'nala:curiosa': '/assets/portraits/nala_curiosa.jpg',
-  'nala:emocionada': '/assets/portraits/nala_emocionada.jpg',
-  'hunter:alegre': '/assets/portraits/hunter_alegre.jpg',
-  'hunter:sorprendido': '/assets/portraits/hunter_sorprendido.jpg',
-  'hunter:guino': '/assets/portraits/hunter_guino.jpg',
-  'hunter:riendo': '/assets/portraits/hunter_riendo.jpg',
-  'hunter:neutral': '/assets/portraits/hunter_neutral.jpg',
-  'hunter:pensativo': '/assets/portraits/hunter_pensativo.jpg',
-  'luna:sabia': '/assets/portraits/luna_sabia.jpg',
-  'luna:alegre': '/assets/portraits/luna_alegre.jpg',
-  'luna:sorprendida': '/assets/portraits/luna_sorprendida.jpg',
-  'luna:feliz': '/assets/portraits/luna_feliz.jpg',
+  'max:hablando': resolveAssetUrl('/assets/portraits/max_hablando.jpg'),
+  'max:feliz': resolveAssetUrl('/assets/portraits/max_feliz.jpg'),
+  'max:sorpresa': resolveAssetUrl('/assets/portraits/max_sorpresa.jpg'),
+  'max:pista': resolveAssetUrl('/assets/portraits/max_pista.jpg'),
+  'nala:alegre': resolveAssetUrl('/assets/portraits/nala_alegre.jpg'),
+  'nala:juguetona': resolveAssetUrl('/assets/portraits/nala_juguetona.jpg'),
+  'nala:curiosa': resolveAssetUrl('/assets/portraits/nala_curiosa.jpg'),
+  'nala:emocionada': resolveAssetUrl('/assets/portraits/nala_emocionada.jpg'),
+  'hunter:alegre': resolveAssetUrl('/assets/portraits/hunter_alegre.jpg'),
+  'hunter:sorprendido': resolveAssetUrl('/assets/portraits/hunter_sorprendido.jpg'),
+  'hunter:guino': resolveAssetUrl('/assets/portraits/hunter_guino.jpg'),
+  'hunter:riendo': resolveAssetUrl('/assets/portraits/hunter_riendo.jpg'),
+  'hunter:neutral': resolveAssetUrl('/assets/portraits/hunter_neutral.jpg'),
+  'hunter:pensativo': resolveAssetUrl('/assets/portraits/hunter_pensativo.jpg'),
+  'luna:sabia': resolveAssetUrl('/assets/portraits/luna_sabia.jpg'),
+  'luna:alegre': resolveAssetUrl('/assets/portraits/luna_alegre.jpg'),
+  'luna:sorprendida': resolveAssetUrl('/assets/portraits/luna_sorprendida.jpg'),
+  'luna:feliz': resolveAssetUrl('/assets/portraits/luna_feliz.jpg'),
 };
 
 let cachedPortraits: PortraitMap | null = null;

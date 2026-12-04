@@ -1,4 +1,5 @@
 import type { LevelId, MeadowFoodKind, SeedKind, SpeakerId } from './types';
+import { resolveAssetUrl } from './assetUrl';
 import {
   UNIFIED_LULA_VOICE_PROFILE,
   UNIFIED_MAX_VOICE_PROFILE,
@@ -228,6 +229,10 @@ class GameAudioEngine {
     }
   }
 
+  public disableTtsEndpoint(): void {
+    this.ttsEndpointAvailable = false;
+  }
+
   private clearRetryListeners(): void {
     if (this.pendingRetryCleanup) {
       this.pendingRetryCleanup();
@@ -300,8 +305,8 @@ class GameAudioEngine {
     const key = `${speaker}:${clean}`;
     const existing = this.ttsUrlCache.get(key);
     if (existing) return existing;
-    const inCooldown =
-      this.ttsEndpointAvailable === false || Date.now() < this.ttsCooldownUntil;
+    if (this.ttsEndpointAvailable === false) return null;
+    const inCooldown = Date.now() < this.ttsCooldownUntil;
     const missUntil = this.ttsRecentMissUntil.get(key) ?? 0;
     if (Date.now() < missUntil) return null;
 
@@ -310,7 +315,7 @@ class GameAudioEngine {
 
     const task = (async (): Promise<string | null> => {
       try {
-        const res = await fetch('/api/tts', {
+        const res = await fetch(resolveAssetUrl('/api/tts'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -322,7 +327,7 @@ class GameAudioEngine {
           }),
         });
 
-        if (res.status === 503) {
+        if (res.status === 404 || res.status === 405 || res.status === 503) {
           this.ttsEndpointAvailable = false;
           this.markTtsCooldown(60_000, false);
           return null;
@@ -666,7 +671,7 @@ class GameAudioEngine {
 
     const bindAudioElement = (srcUrl: string, allowAutoplayRetry: boolean) => {
       this.voicePreparing = false;
-      const audio = new Audio(srcUrl);
+      const audio = new Audio(resolveAssetUrl(srcUrl));
       audio.volume = 0.94;
       this.activeVoice = audio;
       this.attachAudioAnalyser(audio);

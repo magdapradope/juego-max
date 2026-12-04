@@ -243,7 +243,7 @@ export function GateBadgeModal({ level, portraits, onUnlockGate }: GateBadgeModa
                 <GuardianCosechaBadgeSvg />
               ) : isLevel3 ? (
                 <img
-                  src="/assets/aistudio/detective_enigmas_badge.webp"
+                  src="./assets/aistudio/detective_enigmas_badge.webp"
                   alt="Insignia del Detective de los Enigmas"
                   className="w-full h-full object-cover scale-108 rounded-full pointer-events-none select-none"
                 />
@@ -251,7 +251,7 @@ export function GateBadgeModal({ level, portraits, onUnlockGate }: GateBadgeModa
                 <ConstructorBadgeSvg />
               ) : (
                 <img
-                  src="/assets/aistudio/insignia_1_semillas_cbd9d846.webp"
+                  src="./assets/aistudio/insignia_1_semillas_cbd9d846.webp"
                   alt="Insignia del Guardián de las Semillas"
                   className="w-full h-full object-cover scale-108 rounded-full pointer-events-none select-none"
                 />
@@ -303,7 +303,7 @@ export function GateBadgeModal({ level, portraits, onUnlockGate }: GateBadgeModa
                 <GuardianCosechaBadgeSvg muted />
               ) : isLevel3 ? (
                 <img
-                  src="/assets/aistudio/detective_enigmas_badge.webp"
+                  src="./assets/aistudio/detective_enigmas_badge.webp"
                   alt=""
                   aria-hidden="true"
                   className="w-full h-full object-cover scale-105 rounded-full opacity-25 grayscale pointer-events-none select-none"
@@ -312,7 +312,7 @@ export function GateBadgeModal({ level, portraits, onUnlockGate }: GateBadgeModa
                 <ConstructorBadgeSvg muted />
               ) : (
                 <img
-                  src="/assets/aistudio/insignia_1_semillas_cbd9d846.webp"
+                  src="./assets/aistudio/insignia_1_semillas_cbd9d846.webp"
                   alt=""
                   aria-hidden="true"
                   className="w-full h-full object-cover scale-105 rounded-full opacity-20 grayscale pointer-events-none select-none"
@@ -358,7 +358,7 @@ export function GateBadgeModal({ level, portraits, onUnlockGate }: GateBadgeModa
             <GuardianCosechaBadgeSvg />
           ) : isLevel3 ? (
             <img
-              src="/assets/aistudio/detective_enigmas_badge.webp"
+              src="./assets/aistudio/detective_enigmas_badge.webp"
               alt=""
               className="w-full h-full object-cover scale-108 rounded-full"
             />
@@ -366,7 +366,7 @@ export function GateBadgeModal({ level, portraits, onUnlockGate }: GateBadgeModa
             <ConstructorBadgeSvg />
           ) : (
             <img
-              src="/assets/aistudio/insignia_1_semillas_cbd9d846.webp"
+              src="./assets/aistudio/insignia_1_semillas_cbd9d846.webp"
               alt=""
               className="w-full h-full object-cover scale-108 rounded-full"
             />
