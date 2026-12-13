@@ -421,18 +421,8 @@ export function GameCanvas({
       obj.visible = !isLevel3;
     });
 
-    const bootParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    const isL5Round4Boot =
-      isLevel5 && bootParams?.get('autostart') === '1' && bootParams?.get('round') === '4';
-    const isL5AllDoneBoot =
-      isLevel5 && bootParams?.get('autostart') === '1' && bootParams?.get('allrounds') === '1';
-
     const startX = isLevel5
-      ? isL5Round4Boot
-        ? -1.2
-        : isL5AllDoneBoot
-          ? 0
-          : L5_SPAWN_POS.x
+      ? L5_SPAWN_POS.x
       : isLevel4
         ? L4_SPAWN_POS.x
         : isLevel3
@@ -440,13 +430,9 @@ export function GameCanvas({
           : isLevel2
             ? -0.4
             : -1.6;
-    const startY = isLevel5 && isL5Round4Boot ? 9.6 : 0;
+    const startY = 0;
     const startZ = isLevel5
-      ? isL5Round4Boot
-        ? 5.8
-        : isL5AllDoneBoot
-          ? 4.6
-          : L5_SPAWN_POS.z
+      ? L5_SPAWN_POS.z
       : isLevel4
         ? L4_SPAWN_POS.z
         : isLevel3
@@ -455,11 +441,7 @@ export function GameCanvas({
             ? 7.6
             : 4.6;
     const startYaw = isLevel5
-      ? isL5Round4Boot
-        ? 0.28
-        : isL5AllDoneBoot
-          ? Math.PI
-          : Math.atan2(0 - L5_SPAWN_POS.x, L5_MECHANISM_POS.z - L5_SPAWN_POS.z)
+      ? Math.atan2(0 - L5_SPAWN_POS.x, L5_MECHANISM_POS.z - L5_SPAWN_POS.z)
       : isLevel4
         ? L4_SPAWN_POS.yaw
         : isLevel3
@@ -467,21 +449,7 @@ export function GameCanvas({
           : isLevel2
             ? Math.atan2(2.45 - startX, 5.35 - startZ)
             : Math.atan2(1.05 - startX, 1.85 - startZ);
-    const initialCamYaw = isL5Round4Boot ? Math.PI - 0.14 : 0;
-    if (isL5Round4Boot) {
-      _camCurrentPos.set(
-        startX + Math.sin(initialCamYaw) * 4.2,
-        startY + 2.55,
-        startZ + Math.cos(initialCamYaw) * 4.2,
-      );
-      _camCurrentLook.set(
-        startX - Math.sin(initialCamYaw) * 1.4,
-        startY + 0.85,
-        startZ - Math.cos(initialCamYaw) * 1.4,
-      );
-      camera.position.copy(_camCurrentPos);
-      camera.lookAt(_camCurrentLook);
-    }
+    const initialCamYaw = 0;
     maxRig.root.position.set(startX, startY, startZ);
     maxRig.root.rotation.y = startYaw;
     scene.add(maxRig.root);
