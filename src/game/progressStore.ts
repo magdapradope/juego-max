@@ -101,12 +101,21 @@ export function sanitizeProgress(raw: unknown): PlayerProgress {
     });
   }
 
-  const completedLevels = ([1, 2, 3, 4, 5] as LevelId[]).filter((l) => completedSet.has(l));
+  const completedLevels: LevelId[] = [];
+  for (const lvl of [1, 2, 3, 4, 5] as LevelId[]) {
+    if (!completedSet.has(lvl)) break;
+    completedLevels.push(lvl);
+  }
+  const sequentialSet = new Set<LevelId>(completedLevels);
+
   const rawFrags = typeof obj.unlockedFragments === 'number' ? obj.unlockedFragments : 0;
-  const unlockedFragments = Math.max(completedLevels.length, Math.min(5, Math.floor(rawFrags)));
-  const meadowUnlocked = Boolean(obj.meadowUnlocked) || completedSet.has(3);
-  const refugioUnlocked = Boolean(obj.refugioUnlocked) || completedSet.has(4);
-  const misionFinalUnlocked = Boolean(obj.misionFinalUnlocked) || completedSet.has(5);
+  const unlockedFragments = Math.max(
+    completedLevels.length,
+    Math.min(5, Math.min(completedLevels.length, Math.floor(rawFrags))),
+  );
+  const meadowUnlocked = sequentialSet.has(3);
+  const refugioUnlocked = sequentialSet.has(4);
+  const misionFinalUnlocked = sequentialSet.has(5);
 
   return {
     completedLevels,
@@ -120,6 +129,31 @@ export function sanitizeProgress(raw: unknown): PlayerProgress {
   };
 }
 
+export function isLevelUnlocked(progress: PlayerProgress, level: LevelId): boolean {
+  if (level === 1) return true;
+  if (level === 2) return progress.completedLevels.includes(1);
+  if (level === 3) {
+    return progress.completedLevels.includes(1) && progress.completedLevels.includes(2);
+  }
+  if (level === 4) {
+    return (
+      progress.completedLevels.includes(1) &&
+      progress.completedLevels.includes(2) &&
+      progress.completedLevels.includes(3)
+    );
+  }
+  return (
+    progress.completedLevels.includes(1) &&
+    progress.completedLevels.includes(2) &&
+    progress.completedLevels.includes(3) &&
+    progress.completedLevels.includes(4)
+  );
+}
+
+export function getUnlockedLevels(progress: PlayerProgress): LevelId[] {
+  return ([1, 2, 3, 4, 5] as LevelId[]).filter((l) => isLevelUnlocked(progress, l));
+}
+
 export function recordLevelCompletion(
   prev: PlayerProgress,
   level: LevelId,
@@ -127,6 +161,10 @@ export function recordLevelCompletion(
   actions: number,
   completedAt = new Date().toISOString(),
 ): PlayerProgress {
+  if (!isLevelUnlocked(prev, level)) {
+    return prev;
+  }
+
   const completedSet = new Set<LevelId>(prev.completedLevels);
   completedSet.add(level);
 
@@ -149,7 +187,11 @@ export function recordLevelCompletion(
     badgeSet.add('guardian_reparto');
   }
 
-  const completedLevels = ([1, 2, 3, 4, 5] as LevelId[]).filter((l) => completedSet.has(l));
+  const completedLevels: LevelId[] = [];
+  for (const lvl of [1, 2, 3, 4, 5] as LevelId[]) {
+    if (!completedSet.has(lvl)) break;
+    completedLevels.push(lvl);
+  }
   const prevStat = prev.stats[level];
   const nextStat: LevelStatRecord =
     prevStat && prevStat.elapsedSeconds <= elapsedSeconds
@@ -173,6 +215,12 @@ export function recordLevelCompletion(
       [level]: nextStat,
     },
   };
+}
+
+export function resetProgress(): PlayerProgress {
+  const fresh = createInitialProgress();
+  saveProgress(fresh);
+  return fresh;
 }
 
 export function loadProgress(): PlayerProgress {
