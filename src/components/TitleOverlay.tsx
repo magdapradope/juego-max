@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
-import { Award, CheckCircle2, Sparkles, Wrench } from 'lucide-react';
-import type { PlayerProgress } from '../game/progressStore';
+import { useEffect, useState } from 'react';
+import { Award, CheckCircle2, Lock, RotateCcw, Sparkles, Wrench } from 'lucide-react';
+import { isLevelUnlocked, type PlayerProgress } from '../game/progressStore';
 import type { LevelId } from '../game/types';
 
 interface TitleOverlayProps {
   progress: PlayerProgress;
   onStartLevel: (level: LevelId) => void;
+  onResetProgress: () => void;
 }
 
 const BADGE_LABELS = [
@@ -23,9 +24,23 @@ const TOOL_LABELS = [
   { id: 'sierra_magica', label: 'Sierra Mágica' },
 ] as const;
 
-export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
+export function TitleOverlay({ progress, onStartLevel, onResetProgress }: TitleOverlayProps) {
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+
+  const l2Unlocked = isLevelUnlocked(progress, 2);
+  const l3Unlocked = isLevelUnlocked(progress, 3);
+  const l4Unlocked = isLevelUnlocked(progress, 4);
+  const l5Unlocked = isLevelUnlocked(progress, 5);
+
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
+      if (confirmResetOpen) {
+        if (e.code === 'Escape') {
+          e.preventDefault();
+          setConfirmResetOpen(false);
+        }
+        return;
+      }
       if (e.code === 'Enter' || e.code === 'Space') {
         const active = document.activeElement;
         if (active && active.tagName === 'BUTTON') return;
@@ -35,7 +50,7 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [onStartLevel]);
+  }, [confirmResetOpen, onStartLevel]);
 
   return (
     <div className="fixed inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-4 md:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-auto overflow-y-auto touch-scroll">
@@ -59,12 +74,24 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             </div>
           </div>
 
-          <div
-            data-testid="progress-fragments-pill"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0f1728]/90 border border-[#38bdf8]/45 text-xs font-bold text-[#7dd3fc] tabular-nums"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#fde047]" />
-            <span>Fragmentos: {progress.unlockedFragments} / 5</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              data-testid="progress-fragments-pill"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0f1728]/90 border border-[#38bdf8]/45 text-xs font-bold text-[#7dd3fc] tabular-nums"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#fde047]" />
+              <span>Fragmentos: {progress.unlockedFragments} / 5</span>
+            </div>
+
+            <button
+              type="button"
+              data-testid="reset-progress-btn"
+              onClick={() => setConfirmResetOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2a1d17]/95 hover:bg-[#3c271d] border border-[#f87171]/45 text-xs font-bold text-[#fecaca] cursor-pointer transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reiniciar progreso</span>
+            </button>
           </div>
         </div>
 
@@ -187,13 +214,22 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
           </div>
 
           {/* Level 2 Card */}
-          <div className="rounded-2xl bg-[#16212b]/92 border border-[#38bdf8]/45 p-4 flex flex-col justify-between">
+          <div
+            data-testid="level-2-card"
+            className={`rounded-2xl p-4 flex flex-col justify-between border ${
+              l2Unlocked
+                ? 'bg-[#16212b]/92 border-[#38bdf8]/45'
+                : 'bg-[#14171d]/90 border-[#475569]/45 opacity-85'
+            }`}
+          >
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <img
                   src="./assets/aistudio/Max_y_el_puente_roto_de_la_tormenta_18b5061c.webp"
                   alt="Max frente al puente roto del río"
-                  className="w-16 h-12 object-cover rounded-lg border border-[#38bdf8]/50 shrink-0"
+                  className={`w-16 h-12 object-cover rounded-lg border shrink-0 ${
+                    l2Unlocked ? 'border-[#38bdf8]/50' : 'border-[#475569]/50 grayscale'
+                  }`}
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -201,9 +237,11 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
                       Nivel 2 · Hunter
                     </span>
                     <span className="text-[11px] font-medium text-[#fde047] inline-flex items-center gap-1">
-                      {progress.completedLevels.includes(2) && (
+                      {!l2Unlocked ? (
+                        <Lock className="w-3.5 h-3.5 text-[#94a3b8]" aria-label="Bloqueado" />
+                      ) : progress.completedLevels.includes(2) ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399]" />
-                      )}
+                      ) : null}
                       <span>125 + 308 = ?</span>
                     </span>
                   </div>
@@ -218,25 +256,47 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             </div>
 
             <div className="mt-4">
-              <button
-                type="button"
-                data-testid="start-level-2-btn"
-                onClick={() => onStartLevel(2)}
-                className="w-full px-4 py-2.5 rounded-xl bg-[#0ea5e9] hover:bg-[#38bdf8] active:scale-[0.98] text-[#081520] font-bold text-xs sm:text-sm shadow-lg transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7dd3fc]"
-              >
-                Jugar Nivel 2: El Río
-              </button>
+              {l2Unlocked ? (
+                <button
+                  type="button"
+                  data-testid="start-level-2-btn"
+                  onClick={() => onStartLevel(2)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#0ea5e9] hover:bg-[#38bdf8] active:scale-[0.98] text-[#081520] font-bold text-xs sm:text-sm shadow-lg transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7dd3fc]"
+                >
+                  Jugar Nivel 2: El Río
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  data-testid="start-level-2-btn"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#1e242d] border border-[#475569]/50 text-[#94a3b8] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
+                >
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bloqueado · Completa el Nivel 1</span>
+                </button>
+              )}
             </div>
           </div>
 
           {/* Level 3 Card */}
-          <div className="rounded-2xl bg-[#14172b]/94 border border-[#a78bfa]/55 p-4 flex flex-col justify-between">
+          <div
+            data-testid="level-3-card"
+            className={`rounded-2xl p-4 flex flex-col justify-between border ${
+              l3Unlocked
+                ? 'bg-[#14172b]/94 border-[#a78bfa]/55'
+                : 'bg-[#14171d]/90 border-[#475569]/45 opacity-85'
+            }`}
+          >
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <img
                   src="./assets/aistudio/level3_cave_card.webp"
                   alt="Max iluminando la cueva helada con su Linterna de Cristal"
-                  className="w-16 h-12 object-cover rounded-lg border border-[#a78bfa]/50 shrink-0"
+                  className={`w-16 h-12 object-cover rounded-lg border shrink-0 ${
+                    l3Unlocked ? 'border-[#a78bfa]/50' : 'border-[#475569]/50 grayscale'
+                  }`}
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -244,9 +304,11 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
                       Nivel 3 · Luna
                     </span>
                     <span className="text-[11px] font-medium text-[#7dd3fc] inline-flex items-center gap-1">
-                      {progress.completedLevels.includes(3) && (
+                      {!l3Unlocked ? (
+                        <Lock className="w-3.5 h-3.5 text-[#94a3b8]" aria-label="Bloqueado" />
+                      ) : progress.completedLevels.includes(3) ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399]" />
-                      )}
+                      ) : null}
                       <span>523 − 275 = ?</span>
                     </span>
                   </div>
@@ -261,25 +323,47 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             </div>
 
             <div className="mt-4">
-              <button
-                type="button"
-                data-testid="start-level-3-btn"
-                onClick={() => onStartLevel(3)}
-                className="w-full px-4 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#a78bfa] active:scale-[0.98] text-[#0b0816] font-bold text-xs sm:text-sm shadow-lg transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ddd6fe]"
-              >
-                Jugar Nivel 3: La Cueva
-              </button>
+              {l3Unlocked ? (
+                <button
+                  type="button"
+                  data-testid="start-level-3-btn"
+                  onClick={() => onStartLevel(3)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#a78bfa] active:scale-[0.98] text-[#0b0816] font-bold text-xs sm:text-sm shadow-lg transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ddd6fe]"
+                >
+                  Jugar Nivel 3: La Cueva
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  data-testid="start-level-3-btn"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#1e242d] border border-[#475569]/50 text-[#94a3b8] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
+                >
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bloqueado · Completa el Nivel 2</span>
+                </button>
+              )}
             </div>
           </div>
 
           {/* Level 4 Card */}
-          <div className="rounded-2xl bg-[#132419]/94 border border-[#34d399]/55 p-4 flex flex-col justify-between">
+          <div
+            data-testid="level-4-card"
+            className={`rounded-2xl p-4 flex flex-col justify-between border ${
+              l4Unlocked
+                ? 'bg-[#132419]/94 border-[#34d399]/55'
+                : 'bg-[#14171d]/90 border-[#475569]/45 opacity-85'
+            }`}
+          >
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <img
                   src="./assets/aistudio/c3d74609-ef1f-4edf-ae8b-b4f8a87dcfed_10d272ef.webp"
                   alt="Max en la pradera soleada con sus Guantes de Recolección"
-                  className="w-16 h-12 object-cover rounded-lg border border-[#34d399]/55 shrink-0"
+                  className={`w-16 h-12 object-cover rounded-lg border shrink-0 ${
+                    l4Unlocked ? 'border-[#34d399]/55' : 'border-[#475569]/50 grayscale'
+                  }`}
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -287,9 +371,11 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
                       Nivel 4 · Con Lula
                     </span>
                     <span className="text-[11px] font-medium text-[#fde047] inline-flex items-center gap-1">
-                      {progress.completedLevels.includes(4) && (
+                      {!l4Unlocked ? (
+                        <Lock className="w-3.5 h-3.5 text-[#94a3b8]" aria-label="Bloqueado" />
+                      ) : progress.completedLevels.includes(4) ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399]" />
-                      )}
+                      ) : null}
                       <span>Grupos Iguales</span>
                     </span>
                   </div>
@@ -304,25 +390,47 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             </div>
 
             <div className="mt-4">
-              <button
-                type="button"
-                data-testid="start-level-4-btn"
-                onClick={() => onStartLevel(4)}
-                className="w-full px-4 py-2.5 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-[#052e16] font-bold text-xs sm:text-sm shadow-lg transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a7f3d0]"
-              >
-                Jugar Nivel 4: La Pradera
-              </button>
+              {l4Unlocked ? (
+                <button
+                  type="button"
+                  data-testid="start-level-4-btn"
+                  onClick={() => onStartLevel(4)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#10b981] hover:bg-[#34d399] active:scale-[0.98] text-[#052e16] font-bold text-xs sm:text-sm shadow-lg transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a7f3d0]"
+                >
+                  Jugar Nivel 4: La Pradera
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  data-testid="start-level-4-btn"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#1e242d] border border-[#475569]/50 text-[#94a3b8] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
+                >
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bloqueado · Completa el Nivel 3</span>
+                </button>
+              )}
             </div>
           </div>
 
           {/* Level 5 Card */}
-          <div className="rounded-2xl bg-[#271b11]/95 border border-[#fbbf24]/60 p-4 flex flex-col justify-between md:col-span-2 lg:col-span-2">
+          <div
+            data-testid="level-5-card"
+            className={`rounded-2xl p-4 flex flex-col justify-between md:col-span-2 lg:col-span-2 border ${
+              l5Unlocked
+                ? 'bg-[#271b11]/95 border-[#fbbf24]/60'
+                : 'bg-[#14171d]/90 border-[#475569]/45 opacity-85'
+            }`}
+          >
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <img
                   src="./assets/aistudio/escena_simba_y_lula_a5d788ac.webp"
                   alt="Max y Simba reconstruyendo el Gran Refugio del Roble"
-                  className="w-20 h-14 object-cover rounded-lg border border-[#fbbf24]/60 shrink-0"
+                  className={`w-20 h-14 object-cover rounded-lg border shrink-0 ${
+                    l5Unlocked ? 'border-[#fbbf24]/60' : 'border-[#475569]/50 grayscale'
+                  }`}
                 />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -330,9 +438,11 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
                       Nivel 5 · Con Simba
                     </span>
                     <span className="text-[11px] font-medium text-[#34d399] inline-flex items-center gap-1">
-                      {progress.completedLevels.includes(5) && (
+                      {!l5Unlocked ? (
+                        <Lock className="w-3.5 h-3.5 text-[#94a3b8]" aria-label="Bloqueado" />
+                      ) : progress.completedLevels.includes(5) ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#34d399]" />
-                      )}
+                      ) : null}
                       <span>División y Residuo</span>
                     </span>
                   </div>
@@ -347,14 +457,27 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
             </div>
 
             <div className="mt-4">
-              <button
-                type="button"
-                data-testid="start-level-5-btn"
-                onClick={() => onStartLevel(5)}
-                className="w-full px-4 py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#fbbf24] active:scale-[0.98] text-[#181209] font-bold text-xs sm:text-sm shadow-lg transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fde047]"
-              >
-                Jugar Nivel 5: El Gran Refugio
-              </button>
+              {l5Unlocked ? (
+                <button
+                  type="button"
+                  data-testid="start-level-5-btn"
+                  onClick={() => onStartLevel(5)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#f59e0b] hover:bg-[#fbbf24] active:scale-[0.98] text-[#181209] font-bold text-xs sm:text-sm shadow-lg transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fde047]"
+                >
+                  Jugar Nivel 5: El Gran Refugio
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  data-testid="start-level-5-btn"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#1e242d] border border-[#475569]/50 text-[#94a3b8] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
+                >
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bloqueado · Completa el Nivel 4</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -369,6 +492,46 @@ export function TitleOverlay({ progress, onStartLevel }: TitleOverlayProps) {
           Toca un nivel para jugar · Controles táctiles en pantalla o teclado
         </span>
       </div>
+
+      {confirmResetOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#0a0806]/78">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-progress-title"
+            data-testid="reset-progress-confirm-dialog"
+            className="w-full max-w-md rounded-2xl bg-[#1c1610] border-2 border-[#f87171]/60 p-5 sm:p-6 shadow-2xl text-[#faf4e6]"
+          >
+            <h2 id="reset-progress-title" className="font-display text-xl font-bold text-[#fecaca]">
+              ¿Reiniciar progreso?
+            </h2>
+            <p className="mt-2 text-sm text-[#e7decb] leading-relaxed">
+              Se borrarán los niveles completados, fragmentos, insignias y herramientas guardadas. Solo quedará disponible el Nivel 1.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+              <button
+                type="button"
+                data-testid="cancel-reset-progress-btn"
+                onClick={() => setConfirmResetOpen(false)}
+                className="px-4 py-2 rounded-xl bg-[#2c2519] hover:bg-[#3a3122] text-[#faf4e6] font-semibold text-sm cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-reset-progress-btn"
+                onClick={() => {
+                  setConfirmResetOpen(false);
+                  onResetProgress();
+                }}
+                className="px-4 py-2 rounded-xl bg-[#dc2626] hover:bg-[#ef4444] text-white font-bold text-sm cursor-pointer shadow-lg"
+              >
+                Sí, reiniciar progreso
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
