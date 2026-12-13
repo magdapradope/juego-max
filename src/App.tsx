@@ -129,8 +129,10 @@ import {
   VICTORY_LEVEL5_DIALOGUES,
 } from './game/level5Rules';
 import {
+  isLevelUnlocked,
   loadProgress,
   recordLevelCompletion,
+  resetProgress,
   saveProgress,
   type PlayerProgress,
 } from './game/progressStore';
@@ -177,7 +179,7 @@ import type {
   SimbaContextEventType,
 } from './game/types';
 
-function getInitialLevel(): LevelId {
+function parseRequestedUrlLevel(): LevelId {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
     if (params.get('level') === '5') return 5;
@@ -188,226 +190,32 @@ function getInitialLevel(): LevelId {
   return 1;
 }
 
-function getInitialPhase(): GamePhase {
+function getInitialLevel(progress: PlayerProgress): LevelId {
+  const requested = parseRequestedUrlLevel();
+  return isLevelUnlocked(progress, requested) ? requested : 1;
+}
+
+function getInitialPhase(progress: PlayerProgress): GamePhase {
   if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
+    const requested = parseRequestedUrlLevel();
+    if (!isLevelUnlocked(progress, requested)) {
+      return 'title';
+    }
     if (params.get('autostart') === '1') {
-      if ((params.get('level') === '1' || !params.get('level')) && params.get('intro') === '1') {
-        return 'intro_video';
-      }
-      if ((params.get('level') === '1' || !params.get('level')) && params.get('farewell') === '1') {
-        return 'farewell_video';
-      }
-      if ((params.get('level') === '1' || !params.get('level')) && params.get('gate') === '1') {
-        return 'gate';
-      }
       if (params.get('ready') === '1') {
         return 'mission_intro';
       }
-      if (params.get('level') === '2' && params.get('farewell') === '1') return 'farewell_video';
-      if (params.get('level') === '2' && params.get('final_sum') === '1') return 'machine';
-      if (params.get('level') === '2' && params.get('gate') === '1') return 'gate';
-      if (params.get('level') === '3' && params.get('farewell') === '1') return 'farewell_video';
-      if (params.get('level') === '3' && params.get('gate') === '1') return 'gate';
-      if (params.get('level') === '3' && params.get('tank') === '1') return 'machine';
-      if (params.get('level') === '4' && params.get('farewell') === '1') return 'farewell_video';
-      if (params.get('level') === '4' && params.get('gate') === '1') return 'gate';
-      if (params.get('level') === '4' && params.get('station')) return 'machine';
-      if (params.get('level') === '5' && params.get('farewell') === '1') return 'farewell_video';
-      if (params.get('level') === '5' && params.get('gate') === '1') return 'gate';
-      if (params.get('level') === '5' && params.get('modal') === '1') return 'machine';
       return 'playing';
     }
   }
   return 'title';
 }
 
-function buildCompletedRoundPieces(sp: (typeof OAK_STATIONS)[number]) {
-  const pieces = Array.from({ length: sp.requiredPieces }, (_, i) => ({
-    id: `r${sp.id}-p${i}`,
-    length: sp.expectedPieceLength,
-    status: 'installed' as const,
-  }));
-  if (sp.expectedRemainder > 0) {
-    pieces.push({
-      id: `r${sp.id}-p${sp.requiredPieces}`,
-      length: sp.expectedRemainder,
-      status: 'pantry' as const,
-    } as never);
-  }
-  return pieces;
-}
-
-function buildExpectedCutMarks(sp: (typeof OAK_STATIONS)[number]): number[] {
-  const marks: number[] = [];
-  for (let i = 1; i <= sp.requiredPieces - (sp.expectedRemainder > 0 ? 0 : 1); i++) {
-    const pos = i * sp.expectedPieceLength;
-    if (pos < sp.beamLength) marks.push(pos);
-  }
-  return marks;
-}
-
-function createInitialOakStateForBoot(): OakState {
-  let state = createOakState();
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1' && params.get('level') === '5') {
-      const roundParam = Number(params.get('round'));
-      const allRounds = params.get('allrounds') === '1' || params.get('gate') === '1';
-      if (allRounds) {
-        const nextRounds = { ...state.rounds };
-        ([1, 2, 3, 4] as OakRoundId[]).forEach((rid) => {
-          const sp = OAK_STATIONS.find((s) => s.id === rid)!;
-          nextRounds[rid] = {
-            ...nextRounds[rid],
-            phase: 'completed',
-            cutMarks: buildExpectedCutMarks(sp),
-            hasCut: true,
-            pieces: buildCompletedRoundPieces(sp),
-            installedSlots: new Array(sp.requiredPieces).fill(sp.expectedPieceLength),
-            pantryStoredUnits: sp.expectedRemainder,
-            pantryDoorOpen: false,
-            completed: true,
-            unlocked: true,
-          };
-        });
-        state = {
-          ...state,
-          activeRoundId: 4,
-          rounds: nextRounds,
-          sawIndicator: 'green',
-          allCompleted: true,
-          gateUnlocked: false,
-        };
-      } else if (roundParam >= 1 && roundParam <= 4) {
-        const nextRounds = { ...state.rounds };
-        for (let r = 1; r < roundParam; r++) {
-          const rid = r as OakRoundId;
-          const sp = OAK_STATIONS.find((s) => s.id === rid)!;
-          nextRounds[rid] = {
-            ...nextRounds[rid],
-            phase: 'completed',
-            cutMarks: buildExpectedCutMarks(sp),
-            hasCut: true,
-            pieces: buildCompletedRoundPieces(sp),
-            installedSlots: new Array(sp.requiredPieces).fill(sp.expectedPieceLength),
-            pantryStoredUnits: sp.expectedRemainder,
-            pantryDoorOpen: false,
-            completed: true,
-            unlocked: true,
-          };
-        }
-        nextRounds[roundParam as OakRoundId] = {
-          ...nextRounds[roundParam as OakRoundId],
-          unlocked: true,
-        };
-        state = openOakRound({ ...state, rounds: nextRounds }, roundParam as OakRoundId);
-      }
-    }
-  }
-  return state;
-}
-
-function createInitialOakElevatorsForBoot(): Record<OakElevatorId, OakElevatorState> {
-  const elevs = createInitialOakElevators();
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search);
-    if (
-      params.get('autostart') === '1' &&
-      params.get('level') === '5' &&
-      (params.get('round') === '4' || params.get('allrounds') === '1')
-    ) {
-      return {
-        elev12: { ...elevs.elev12, unlocked: true },
-        elev23: { ...elevs.elev23, unlocked: true },
-        elev34: { ...elevs.elev34, unlocked: true },
-      };
-    }
-  }
-  return elevs;
-}
-
-function getInitialBasketOpen(): boolean {
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search);
-    return (
-      params.get('level') === '4' &&
-      params.get('autostart') === '1' &&
-      params.get('basket') === '1'
-    );
-  }
-  return false;
-}
-
-function createInitialCaveLeversForBoot(): CaveLeverItem[] {
-  const levers = createCaveLevers();
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1' && params.get('level') === '3' && params.get('tank') === '1') {
-      return levers.map((l) => ({ ...l, activated: true, fogCleared: true, collected: true }));
-    }
-  }
-  return levers;
-}
-
-function createInitialMeadowFoodsForBoot(): MeadowFoodPickup[] {
-  const foods = createMeadowFoods();
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1' && params.get('level') === '4') {
-      const stationParam = Number(params.get('station'));
-      const allFood = params.get('allfood') === '1' || params.get('gate') === '1';
-      if (allFood) {
-        return foods.map((f) => ({ ...f, collected: true }));
-      }
-      if (stationParam >= 1 && stationParam <= 4) {
-        return foods.map((f) =>
-          f.stationId === stationParam ? { ...f, collected: true } : f,
-        );
-      }
-    }
-  }
-  return foods;
-}
-
-function createInitialMeadowStateForBoot(foods: readonly MeadowFoodPickup[]): MeadowState {
-  let state = syncMeadowCollection(createMeadowState(), foods);
-  if (typeof window !== 'undefined') {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1' && params.get('level') === '4') {
-      const stationParam = Number(params.get('station'));
-      if (stationParam >= 1 && stationParam <= 4) {
-        state = openMeadowStation(state, stationParam as MeadowStationId);
-      }
-      if (params.get('basket') === '1') {
-        state = { ...state, basketUnlocked: true };
-      }
-      if (params.get('gate') === '1') {
-        const completedStations = { ...state.stations };
-        for (const spot of MEADOW_STATIONS) {
-          completedStations[spot.id] = {
-            ...completedStations[spot.id],
-            bins: new Array(spot.groupCount).fill(spot.targetPerGroup),
-            completed: true,
-            showMultiplication: true,
-          };
-        }
-        state = {
-          ...state,
-          stations: completedStations,
-          allCompleted: true,
-          basketUnlocked: true,
-        };
-      }
-    }
-  }
-  return state;
-}
-
 function buildInitialHud(level: LevelId, phase: GamePhase): HudSnapshot {
   if (level === 5) {
-    const oak = createInitialOakStateForBoot();
-    const elevs = createInitialOakElevatorsForBoot();
+    const oak = createOakState();
+    const elevs = createInitialOakElevators();
     const doneList: [boolean, boolean, boolean, boolean] = [
       oak.rounds[1].completed,
       oak.rounds[2].completed,
@@ -415,7 +223,6 @@ function buildInitialHud(level: LevelId, phase: GamePhase): HudSnapshot {
       oak.rounds[4].completed,
     ];
     const doneCount = doneList.filter(Boolean).length;
-    const isRound4 = oak.activeRoundId === 4 && !oak.allCompleted;
     return {
       level: 5,
       phase,
@@ -432,12 +239,12 @@ function buildInitialHud(level: LevelId, phase: GamePhase): HudSnapshot {
       sniffCount: 0,
       gateProgress: 0,
       sniffMarkers: [],
-      playerX: isRound4 || oak.allCompleted ? 0 : L5_SPAWN_POS.x,
-      playerY: isRound4 ? 9.6 : 0,
-      playerZ: isRound4 ? 5.8 : oak.allCompleted ? 4.6 : L5_SPAWN_POS.z,
+      playerX: L5_SPAWN_POS.x,
+      playerY: 0,
+      playerZ: L5_SPAWN_POS.z,
       playerYaw: 0,
       remainingSeeds: [],
-      oakFloor: isRound4 ? 4 : 1,
+      oakFloor: 1,
       oakRoundsDone: doneList,
       oakActiveRound: oak.activeRoundId,
       oakAllCompleted: oak.allCompleted,
@@ -473,7 +280,7 @@ function buildInitialHud(level: LevelId, phase: GamePhase): HudSnapshot {
     };
   }
   if (level === 4) {
-    const initialFoods = createInitialMeadowFoodsForBoot();
+    const initialFoods = createMeadowFoods();
     const summary = computeMeadowFoodSummary(initialFoods);
     return {
       level: 4,
@@ -517,7 +324,7 @@ function buildInitialHud(level: LevelId, phase: GamePhase): HudSnapshot {
     };
   }
   if (level === 3) {
-    const initialLevers = createInitialCaveLeversForBoot();
+    const initialLevers = createCaveLevers();
     const summary = computeLeversSummary(initialLevers);
     return {
       level: 3,
@@ -625,8 +432,12 @@ function buildInitialHud(level: LevelId, phase: GamePhase): HudSnapshot {
 }
 
 export default function App() {
-  const [level, setLevel] = useState<LevelId>(getInitialLevel);
-  const [phase, setPhase] = useState<GamePhase>(getInitialPhase);
+  const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
+  const progressRef = useRef<PlayerProgress>(progress);
+  progressRef.current = progress;
+
+  const [level, setLevel] = useState<LevelId>(() => getInitialLevel(progress));
+  const [phase, setPhase] = useState<GamePhase>(() => getInitialPhase(progress));
   const [portraits, setPortraits] = useState<PortraitMap>(() => getInitialPortraits());
   const [muted, setMuted] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.85);
@@ -636,7 +447,7 @@ export default function App() {
   const [pickupBanner, setPickupBanner] = useState<string | null>(null);
 
   const [dialogueQueue, setDialogueQueue] = useState<DialogueLine[]>(() => {
-    const initLvl = getInitialLevel();
+    const initLvl = getInitialLevel(progress);
     return initLvl === 5
       ? INITIAL_LEVEL5_DIALOGUES
       : initLvl === 4
@@ -656,43 +467,11 @@ export default function App() {
 
   // Level 2 refs & state
   const riverLogsRef = useRef<RiverLogItem[]>(createRiverLogs());
-  const riverScaleRef = useRef<RiverScaleState>(
-    (() => {
-      const base = createRiverScaleState(0, 0);
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        if (
-          params.get('autostart') === '1' &&
-          params.get('level') === '2' &&
-          params.get('final_sum') === '1'
-        ) {
-          return {
-            ...createRiverScaleState(3, 8),
-            warehouseLoaded: true,
-            riverLoaded: true,
-            uHunterInBox: true,
-            uMaxLogsInBox: 8,
-            sumU: 13,
-            carriedTen: 1,
-            resultU: 3,
-            dCarryInBox: true,
-            dHunterInBox: true,
-            resultD: 3,
-            cHunterInBox: true,
-            cMaxBlocksInBox: 3,
-            step: 'add_c',
-            feedbackSpeaker: 'max',
-            feedbackText: '¡Ahora coloca la tablilla con el total de pilares de 100!',
-          };
-        }
-      }
-      return base;
-    })(),
-  );
+  const riverScaleRef = useRef<RiverScaleState>(createRiverScaleState(0, 0));
   const [riverScaleState, setRiverScaleState] = useState<RiverScaleState>(riverScaleRef.current);
 
   // Level 3 refs & state
-  const caveLeversRef = useRef<CaveLeverItem[]>(createInitialCaveLeversForBoot());
+  const caveLeversRef = useRef<CaveLeverItem[]>(createCaveLevers());
   const caveSecretsRef = useRef<CaveSecretAlcove[]>(createCaveSecrets());
   const [caveSecretsState, setCaveSecretsState] = useState<CaveSecretAlcove[]>(caveSecretsRef.current);
   const [mapOpen, setMapOpen] = useState(false);
@@ -706,16 +485,18 @@ export default function App() {
   );
 
   // Level 4 refs & state
-  const meadowFoodsRef = useRef<MeadowFoodPickup[]>(createInitialMeadowFoodsForBoot());
-  const meadowStateRef = useRef<MeadowState>(createInitialMeadowStateForBoot(meadowFoodsRef.current));
+  const meadowFoodsRef = useRef<MeadowFoodPickup[]>(createMeadowFoods());
+  const meadowStateRef = useRef<MeadowState>(
+    syncMeadowCollection(createMeadowState(), meadowFoodsRef.current),
+  );
   const [meadowState, setMeadowState] = useState<MeadowState>(meadowStateRef.current);
-  const [basketOpen, setBasketOpen] = useState<boolean>(getInitialBasketOpen);
+  const [basketOpen, setBasketOpen] = useState<boolean>(false);
 
   // Level 5 refs & state
-  const oakStateRef = useRef<OakState>(createInitialOakStateForBoot());
+  const oakStateRef = useRef<OakState>(createOakState());
   const [oakState, setOakState] = useState<OakState>(oakStateRef.current);
   const oakElevatorsRef = useRef<Record<OakElevatorId, OakElevatorState>>(
-    createInitialOakElevatorsForBoot(),
+    createInitialOakElevators(),
   );
 
   const virtualInputRef = useRef<VirtualInputState>({ moveX: 0, moveY: 0 });
@@ -739,12 +520,9 @@ export default function App() {
   const level4VoiceFallbackAtRef = useRef<number>(0);
   const lulaReadyTimerRef = useRef<number | null>(null);
   const [finalStats, setFinalStats] = useState({ elapsedSeconds: 0, sniffCount: 0 });
-  const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
-  const progressRef = useRef<PlayerProgress>(progress);
-  progressRef.current = progress;
 
   const [hud, setHud] = useState<HudSnapshot>(() =>
-    buildInitialHud(getInitialLevel(), getInitialPhase()),
+    buildInitialHud(getInitialLevel(progress), getInitialPhase(progress)),
   );
 
   useEffect(() => {
@@ -975,6 +753,7 @@ export default function App() {
 
   const handleStartLevel = useCallback(
     (targetLevel: LevelId) => {
+      if (!isLevelUnlocked(progressRef.current, targetLevel)) return;
       audioEngine.unlock();
       audioEngine.preloadAudioUrls(
         targetLevel === 5
@@ -1024,6 +803,16 @@ export default function App() {
     resetLevelWorld(level);
     setPhase('title');
   }, [level, resetLevelWorld]);
+
+  const handleResetProgress = useCallback(() => {
+    const fresh = resetProgress();
+    progressRef.current = fresh;
+    setProgress(fresh);
+    audioEngine.stopLevelMusic();
+    setLevel(1);
+    resetLevelWorld(1);
+    setPhase('title');
+  }, [resetLevelWorld]);
 
   const handleNextDialogue = useCallback(() => {
     const nextIdx = dialogueIdx + 1;
@@ -1078,6 +867,7 @@ export default function App() {
             elapsedSeconds,
             sniffCount,
           );
+          progressRef.current = updatedProgress;
           saveProgress(updatedProgress);
           setProgress(updatedProgress);
           setFinalStats({ elapsedSeconds, sniffCount });
@@ -2063,6 +1853,7 @@ export default function App() {
       elapsedSeconds,
       sniffCount,
     );
+    progressRef.current = updatedProgress;
     saveProgress(updatedProgress);
     setProgress(updatedProgress);
     setFinalStats({ elapsedSeconds, sniffCount });
@@ -2559,6 +2350,7 @@ export default function App() {
       elapsedSeconds,
       sniffCount,
     );
+    progressRef.current = updatedProgress;
     saveProgress(updatedProgress);
     setProgress(updatedProgress);
 
@@ -2915,7 +2707,13 @@ export default function App() {
         onCinematicComplete={finishCinematicVictory}
       />
 
-      {phase === 'title' && <TitleOverlay progress={progress} onStartLevel={handleStartLevel} />}
+      {phase === 'title' && (
+        <TitleOverlay
+          progress={progress}
+          onStartLevel={handleStartLevel}
+          onResetProgress={handleResetProgress}
+        />
+      )}
 
       {phase === 'mission_intro' && level !== 5 && (
         <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#140e07]/52">
@@ -3322,6 +3120,7 @@ export default function App() {
       {phase === 'paused' && (
         <PauseModal
           level={level}
+          progress={progress}
           musicVolume={musicVolume}
           sfxVolume={sfxVolume}
           onMusicVolumeChange={handleMusicVolumeChange}
